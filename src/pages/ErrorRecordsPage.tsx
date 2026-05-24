@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Download, Ban, Eye } from 'lucide-react';
+import { Download, Ban } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useErrors } from '../hooks/useErrors';
 import { DataTable, Column } from '../app/components/common/DataTable';
@@ -24,11 +24,12 @@ import {
 const ITEMS_PER_PAGE = 10;
 
 export default function ErrorRecordsPage() {
-  const { data: errors, isLoading } = useErrors();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [processingId, setProcessingId] = useState<number | null>(null);
+
+  const { data: pageData, isLoading } = useErrors(searchQuery, statusFilter, currentPage - 1, ITEMS_PER_PAGE);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -52,41 +53,12 @@ export default function ErrorRecordsPage() {
     setCurrentPage(1);
   };
 
-  const filteredData = useMemo(() => {
-    if (!errors) return [];
-    return errors.filter((error) => {
-      const matchesSearch =
-        (error?.transactionId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (error?.accountNumber || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (error?.errorMessage || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (error?.errorField || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (error?.filename || '').toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesStatus =
-        statusFilter === 'ALL'
-          ? error?.status !== 'IGNORED' && error?.status !== 'DUPLICATE'
-          : error?.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [errors, searchQuery, statusFilter]);
-
-  const sortedData = useMemo(() => {
-    return [...filteredData].sort((a, b) => {
-      const timeA = a?.createdTime ? new Date(a.createdTime).getTime() : 0;
-      const timeB = b?.createdTime ? new Date(b.createdTime).getTime() : 0;
-      return timeB - timeA;
-    });
-  }, [filteredData]);
-
-  const totalPages = Math.ceil(sortedData.length / ITEMS_PER_PAGE);
-  const paginatedData = sortedData.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const totalPages = pageData?.totalPages || 1;
+  const paginatedData = pageData?.content || [];
 
   const exportToCSV = () => {
-    if (!filteredData.length) return;
+    const dataToExport = pageData?.content || [];
+    if (!dataToExport.length) return;
 
     const headers = [
       'Error ID',
@@ -101,7 +73,7 @@ export default function ErrorRecordsPage() {
       'Created Time',
     ];
 
-    const rows = filteredData.map((error) => [
+    const rows = dataToExport.map((error) => [
       error?.errorId || '',
       error?.rowNumber || '',
       error?.transactionId || '',
@@ -155,8 +127,12 @@ export default function ErrorRecordsPage() {
     },
     {
       header: 'Error Message',
-      accessor: (row) => <span className="text-sm font-medium text-foreground">{row?.errorMessage || 'N/A'}</span>,
-      className: 'max-w-xs truncate',
+      accessor: (row) => (
+        <span className="text-sm font-medium text-foreground truncate block" title={row?.errorMessage || 'N/A'}>
+          {row?.errorMessage || 'N/A'}
+        </span>
+      ),
+      className: 'max-w-[200px] truncate',
     },
     {
       header: 'Status',
@@ -165,17 +141,20 @@ export default function ErrorRecordsPage() {
     {
       header: 'File',
       accessor: (row) => (
-        <div className="text-sm">
-          <p className="font-mono text-muted-foreground font-medium">{row?.filename || 'N/A'}</p>
+        <div className="text-sm max-w-[130px]">
+          <p className="font-mono text-muted-foreground font-medium truncate" title={row?.filename || 'N/A'}>
+            {row?.filename || 'N/A'}
+          </p>
           <p className="text-xs text-muted-foreground/60">ID: {row?.fileId}</p>
         </div>
       ),
+      className: 'max-w-[140px]',
     },
     {
       header: 'Created Time',
       accessor: (row) => (
         <span className="text-sm text-muted-foreground">
-          {row?.createdTime ? format(new Date(row.createdTime), 'MMM dd, yyyy HH:mm') : 'N/A'}
+          {row?.createdTime ? format(new Date(row.createdTime), 'MMM dd, HH:mm') : 'N/A'}
         </span>
       ),
     },
@@ -188,39 +167,25 @@ export default function ErrorRecordsPage() {
           return <span className="text-muted-foreground text-xs italic">-</span>;
         }
         return (
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              title="View details"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/errors/${row.errorId}`);
-              }}
-            >
-              <Eye className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-2.5 text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 transition-all font-semibold"
-              disabled={isProcessing}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleIgnore(row.errorId);
-              }}
-            >
-              <Ban className="h-3.5 w-3.5 mr-1" />
-              Ignore
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 px-2.5 text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 transition-all font-semibold"
+            disabled={isProcessing}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleIgnore(row.errorId);
+            }}
+          >
+            <Ban className="h-3.5 w-3.5 mr-1" />
+            Ignore
+          </Button>
         );
       },
     },
   ];
 
-  if (!isLoading && !errors?.length) {
+  if (!isLoading && (!pageData || pageData.content.length === 0) && !searchQuery && statusFilter === 'ALL') {
     return (
       <div className="flex flex-col items-center justify-center py-16">
         <div className="mb-4 rounded-full bg-success/10 p-6">
@@ -260,7 +225,7 @@ export default function ErrorRecordsPage() {
             </Select>
           </div>
         </div>
-        <Button onClick={exportToCSV} disabled={!filteredData.length} className="w-full md:w-auto shrink-0">
+        <Button onClick={exportToCSV} disabled={!paginatedData.length} className="w-full md:w-auto shrink-0">
           <Download className="h-4 w-4 mr-2" />
           Export CSV
         </Button>
