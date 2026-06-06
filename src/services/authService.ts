@@ -10,19 +10,19 @@ export const authService = {
     email: string,
     password: string,
   ): Promise<string> {
-    const response = await axiosInstance.post<ApiResponse<string>>(
+    const response = await axiosInstance.post<ApiResponse<{ token: string }>>(
       '/auth/login',
       { email, password } as LoginRequest
     );
-    return response.data.data;
+    return response.data.data.token;
   },
 
   async signup(
     email: string,
     password: string,
   ): Promise<string> {
-    const response = await axiosInstance.post<ApiResponse<string>>(
-      '/auth/signup',
+    const response = await axiosInstance.post<ApiResponse<void>>(
+      '/auth/register',
       { email, password } as SignupRequest
     );
     return response.data.message;

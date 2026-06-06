@@ -1,52 +1,231 @@
-import { useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Card } from '../app/components/ui/card';
-import { Button } from '../app/components/ui/button';
-import { Sparkles, ShieldCheck } from 'lucide-react';
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { motion } from "motion/react";
+import { Card } from "../app/components/ui/card";
+import { Button } from "../app/components/ui/button";
+import { Input } from "../app/components/ui/input";
+import { Label } from "../app/components/ui/label";
+import { Sparkles, ShieldCheck, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { authService } from "../services/authService";
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+
+const cardVariants = {
+  initial: { opacity: 0, y: 30 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+};
 
 export default function SignupPage() {
   const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
-  useEffect(() => {
-    // If they land on signup, redirect them to login after a brief moment or let them read the notice
-  }, []);
+  const handleGoogleLogin = () => {
+    setIsRedirecting(true);
+    toast.loading("Redirecting to Google Secure Login...");
+    window.location.href = `${BASE_URL}/oauth2/authorization/google`;
+  };
+
+  const handleLocalSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password || !confirmPassword) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters long");
+      return;
+    }
+
+    setIsLoading(true);
+    const toastId = toast.loading("Creating secure account...");
+    try {
+      await authService.signup(email.trim(), password);
+
+      toast.success("Account registered successfully! Redirecting to login...", { id: toastId });
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
+    } catch (err: any) {
+      console.error("Registration failed", err);
+      const msg = err.response?.data?.message || "Registration failed. Email might already be in use.";
+      toast.error(msg, { id: toastId });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background patterns */}
+      {/* Background gradients */}
       <div className="absolute inset-0 bg-gradient-radial from-primary/10 via-transparent to-transparent" />
-      <div className="absolute inset-0 opacity-10 animate-pulse" style={{
-        backgroundImage: 'radial-gradient(circle, currentColor 1px, transparent 1px)',
-        backgroundSize: '24px 24px'
-      }} />
+      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl" />
+      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-3xl" />
+
+      <div
+        className="absolute inset-0 opacity-10"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle, currentColor 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-md"
+        variants={cardVariants}
+        initial="initial"
+        animate="animate"
+        className="w-full max-w-md relative z-10"
       >
-        <Card className="w-full p-10 rounded-3xl border border-border/80 bg-card/60 backdrop-blur-2xl shadow-2xl relative z-10 text-center flex flex-col items-center">
-          <Link to="/" className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-6 shadow-inner transition-transform hover:scale-105 duration-300 cursor-pointer" title="Go to Home">
-            <ShieldCheck className="h-8 w-8 animate-pulse" />
-          </Link>
+        {/* Sleek outer glowing effect */}
+        <div className="absolute -inset-1.5 bg-gradient-to-r from-primary to-purple-600 rounded-3xl blur-xl opacity-20 group-hover:opacity-30 transition duration-1000 group-hover:duration-200" />
 
-          <h2 className="text-2xl font-bold tracking-tight text-foreground mb-3">
-            Unified Sign-In Enforced
-          </h2>
-          <p className="text-muted-foreground text-sm max-w-xs leading-relaxed mb-8">
-            Registration has been seamlessly consolidated. Sign in with Google to instantly establish or sync your secure corporate account.
-          </p>
+        <Card className="w-full p-8 rounded-3xl border border-border/80 bg-card/60 backdrop-blur-2xl shadow-2xl relative text-left">
+          <div className="mb-6 text-center flex flex-col items-center">
+            <Link
+              to="/"
+              className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-primary to-purple-500 flex items-center justify-center text-primary-foreground mb-4 shadow-lg shadow-primary/20 relative transition-transform duration-300 hover:scale-105 cursor-pointer"
+              title="Go to Home"
+            >
+              <ShieldCheck className="h-8 w-8 text-white" />
+            </Link>
 
-          <Button
-            onClick={() => navigate('/login')}
-            className="w-full h-12 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-semibold rounded-xl text-sm flex items-center justify-center shadow-lg shadow-primary/20 transition-all duration-300"
+            <h2 className="text-2xl font-bold tracking-tight text-foreground">
+              Create Account
+            </h2>
+            <p className="text-xs text-muted-foreground mt-2 max-w-xs leading-relaxed">
+              Register a local corporate account to access the high-volume transaction processing suite
+            </p>
+          </div>
+
+          <form onSubmit={handleLocalSignup} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-semibold text-muted-foreground">
+                Corporate Email
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="name@company.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="h-10 rounded-xl bg-muted/30 border-border/60 focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-semibold text-muted-foreground">
+                Password
+              </Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="Minimum 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="h-10 rounded-xl bg-muted/30 border-border/60 focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="confirmPassword" className="text-xs font-semibold text-muted-foreground">
+                Confirm Password
+              </Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                className="h-10 rounded-xl bg-muted/30 border-border/60 focus:border-primary"
+              />
+            </div>
+
+            <Button
+              type="submit"
+              disabled={isLoading || isRedirecting}
+              className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl text-sm transition-all shadow-md mt-2 flex items-center justify-center gap-2"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Registering account...</span>
+                </>
+              ) : (
+                <span>Register Account</span>
+              )}
+            </Button>
+          </form>
+
+          <div className="my-5 flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
+            <span className="h-[1px] flex-grow bg-border/40" />
+            <span>or sign up using</span>
+            <span className="h-[1px] flex-grow bg-border/40" />
+          </div>
+
+          <motion.div
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            transition={{ type: "spring", stiffness: 400, damping: 15 }}
           >
-            Go to Google Sign-In
-          </Button>
+            <Button
+              onClick={handleGoogleLogin}
+              disabled={isLoading || isRedirecting}
+              className="w-full h-10 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 transition-all font-semibold rounded-xl text-xs flex items-center justify-center shadow-sm relative overflow-hidden group hover:border-slate-300"
+            >
+              {isRedirecting ? (
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 text-slate-700 animate-spin" />
+                  <span>Redirecting...</span>
+                </div>
+              ) : (
+                <>
+                  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                    <path
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      fill="#4285F4"
+                    />
+                    <path
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      fill="#34A853"
+                    />
+                    <path
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                      fill="#FBBC05"
+                    />
+                    <path
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                      fill="#EA4335"
+                    />
+                  </svg>
+                  <span>Google Workspace Single Sign-On</span>
+                </>
+              )}
+            </Button>
+          </motion.div>
 
-          <div className="mt-6 text-[10px] text-muted-foreground/60 flex items-center gap-1.5 justify-center">
+          <div className="mt-6 text-center text-xs text-muted-foreground/80">
+            Already have a local account?{" "}
+            <Link to="/login" className="text-primary hover:text-primary/80 font-bold underline transition-colors">
+              Sign in here
+            </Link>
+          </div>
+
+          <div className="mt-6 text-center text-[10px] text-muted-foreground/40 flex items-center justify-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-purple-400" />
             <span>Automatic provisioning for Google users</span>
           </div>

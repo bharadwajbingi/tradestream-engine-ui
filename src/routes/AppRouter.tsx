@@ -6,6 +6,7 @@ import { DocsLayout } from '../app/components/layout/DocsLayout';
 import { useAuthStore } from '../store/authStore';
 
 const LoginPage = lazy(() => import('../pages/LoginPage'));
+const SignupPage = lazy(() => import('../pages/SignupPage'));
 const OAuth2RedirectHandler = lazy(() => import('../pages/OAuth2RedirectHandler'));
 const LandingPage = lazy(() => import('../pages/LandingPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
@@ -63,7 +64,11 @@ export function AppRouter() {
           />
           <Route
             path="/signup"
-            element={<Navigate to="/login" replace />}
+            element={
+              <PublicRoute>
+                <SignupPage />
+              </PublicRoute>
+            }
           />
 
           {/* Public Documentation Routes under a shared layout */}
