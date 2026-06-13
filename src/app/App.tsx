@@ -17,15 +17,25 @@ const queryClient = new QueryClient({
 export default function App() {
   const initAuth = useAuthStore((state) => state.initAuth);
   const [isMobile, setIsMobile] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     initAuth();
+    setAuthReady(true);
 
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, [initAuth]);
+
+  if (!authReady) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

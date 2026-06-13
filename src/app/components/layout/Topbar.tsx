@@ -1,6 +1,6 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { ThemeToggle } from '../common/ThemeToggle';
-import { Menu } from 'lucide-react';
+import { Menu, Home } from 'lucide-react';
 import { Button } from '../ui/button';
 
 const pageTitles: Record<string, string> = {
@@ -41,6 +41,11 @@ export function Topbar({ onMenuClick, isMobile }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        <Link to="/">
+          <Button variant="ghost" size="icon" title="Home">
+            <Home className="h-5 w-5" />
+          </Button>
+        </Link>
         <ThemeToggle />
       </div>
     </header>

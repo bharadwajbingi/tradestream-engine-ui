@@ -55,13 +55,16 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
       await onUpload(uploadFile, (progressEvent) => {
         if (progressEvent.total) {
           const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          // Only show up to 99% until the server actually responds with success
           setProgress(percentCompleted === 100 ? 99 : percentCompleted);
         }
       });
       setProgress(100);
       setStatus('idle');
-      setFile(null); // Instantly revert to clean idle state ready for the next file
+      setFile(null);
+      // Reset file input so same file can be re-uploaded
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     } catch (error) {
       setStatus('error');
       setErrorMessage(error instanceof Error ? error.message : 'Upload failed');

@@ -16,7 +16,7 @@ interface TotpSetupResponse {
 
 export default function SettingsPage() {
   const { email, name: storeName, setName } = useAuthStore();
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('dark');
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
   
   // Profile Name States
   const [userName, setUserName] = useState(storeName || '');
@@ -39,7 +39,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     const stored = localStorage.getItem('theme') as 'light' | 'dark' | 'system' | null;
-    const initialTheme = stored || 'dark';
+    const initialTheme = stored || 'light';
     setTheme(initialTheme);
 
     // Apply exact class alignment to document node to avoid plain white flashes on mount

@@ -35,27 +35,25 @@ axiosInstance.interceptors.response.use(
 
       switch (status) {
         case 401:
+          // Token expired or invalid — logout
+          localStorage.clear();
+          sessionStorage.clear();
+          window.location.href = "/login";
+          break;
         case 403:
+          toast.error("Access denied");
+          break;
         case 500:
         case 502:
         case 503:
         case 504:
-          localStorage.clear();
-          sessionStorage.clear();
-          window.location.href = "/login";
+          toast.error("Server error. Please try again later.");
           break;
         default:
           toast.error(message);
       }
     } else if (error.request) {
-      // Network timeout or server unreachable
-      localStorage.clear();
-      sessionStorage.clear();
-      window.location.href = "/login";
-    } else {
-      localStorage.clear();
-      sessionStorage.clear();
-      window.location.href = "/login";
+      toast.error("Network error. Please check your connection.");
     }
 
     return Promise.reject(error);

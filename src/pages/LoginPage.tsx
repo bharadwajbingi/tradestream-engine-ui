@@ -56,7 +56,7 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${userName || userEmail}!`, { id: toastId });
 
       setTimeout(() => {
-        navigate("/");
+        navigate("/dashboard");
       }, 1200);
     } catch (err: any) {
       console.error("Login failed", err);
@@ -118,19 +118,19 @@ export default function LoginPage() {
               </h1>
             </Link>
             <p className="text-xs text-muted-foreground mt-2 max-w-[280px] leading-relaxed">
-              Decentralized high-volume trade processing & transaction integrity suite
+              High-volume trade file processing platform
             </p>
           </div>
 
           <form onSubmit={handleLocalLogin} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email" className="text-xs font-semibold text-muted-foreground">
-                Corporate Email
+                Email
               </Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="name@company.com"
+                placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -147,7 +147,7 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -227,7 +227,7 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center text-[10px] text-muted-foreground/40 flex items-center justify-center gap-1">
             <Sparkles className="h-3 w-3 text-purple-400" />
-            <span>Dual-mode cryptographic identity assurance gate</span>
+            <span>Secure authentication</span>
           </div>
         </Card>
       </motion.div>
