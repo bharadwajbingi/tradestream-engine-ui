@@ -1,8 +1,9 @@
-import { Upload, CheckCircle2, AlertCircle, File } from 'lucide-react';
+import { Upload, AlertCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { cn } from '../../../lib/utils';
 import { Progress } from '../ui/progress';
+import { useUploadStore } from '../../../store/uploadStore';
 
 interface FileUploaderProps {
   onUpload: (file: File, onProgress?: (progressEvent: any) => void) => Promise<void>;
@@ -10,13 +11,11 @@ interface FileUploaderProps {
 }
 
 export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
-  const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [localError, setLocalError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { isUploading, progress, filename, error, startUpload, setProgress, completeUpload, failUpload } = useUploadStore();
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -32,7 +31,6 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
     setIsDragging(false);
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile) {
-      setFile(droppedFile);
       handleUpload(droppedFile);
     }
   };
@@ -40,16 +38,15 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      setFile(selectedFile);
       handleUpload(selectedFile);
     }
   };
 
   const handleUpload = async (uploadFile: File) => {
-    setIsUploading(true);
-    setProgress(0);
-    setStatus('idle');
-    setErrorMessage('');
+    if (isUploading) return;
+
+    startUpload(uploadFile.name);
+    setLocalError('');
 
     try {
       await onUpload(uploadFile, (progressEvent) => {
@@ -58,28 +55,20 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
           setProgress(percentCompleted === 100 ? 99 : percentCompleted);
         }
       });
-      setProgress(100);
-      setStatus('idle');
-      setFile(null);
+      completeUpload();
       // Reset file input so same file can be re-uploaded
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-    } catch (error) {
-      setStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Upload failed');
-    } finally {
-      setIsUploading(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      failUpload(msg);
+      setLocalError(msg);
     }
   };
 
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-  };
+  const displayError = localError || error;
+  const hasError = !!displayError;
 
   return (
     <div className="space-y-4">
@@ -87,11 +76,12 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => !isUploading && fileInputRef.current?.click()}
         className={cn(
-          'border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all duration-200 bg-card',
+          'border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 bg-card',
+          isUploading ? 'cursor-not-allowed opacity-70' : 'cursor-pointer',
           isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50',
-          status === 'error' && 'border-error/50 bg-error/5'
+          hasError && 'border-error/50 bg-error/5'
         )}
       >
         <input
@@ -103,8 +93,7 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
         />
 
         <div className="flex flex-col items-center gap-3">
-          {/* Error Banner inside dropzone */}
-          {status === 'error' && (
+          {hasError && (
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -119,15 +108,17 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
             className={cn(
               'h-12 w-12 transition-colors duration-200', 
               isDragging ? 'text-primary animate-bounce' : 
-              status === 'error' ? 'text-rose-500' : 'text-muted-foreground'
+              hasError ? 'text-rose-500' : 'text-muted-foreground'
             )} 
           />
 
           <div className="space-y-1">
             <p className="font-semibold text-base text-foreground">
-              {isDragging 
-                ? 'Drop to upload' 
-                : 'Drop your file here or click to browse'}
+              {isUploading 
+                ? `Uploading ${filename}...`
+                : isDragging 
+                  ? 'Drop to upload' 
+                  : 'Drop your file here or click to browse'}
             </p>
             <p className="text-xs text-muted-foreground">Supports CSV files</p>
           </div>
@@ -141,8 +132,8 @@ export function FileUploader({ onUpload, accept = '.csv' }: FileUploaderProps) {
         </div>
       )}
 
-      {status === 'error' && (
-        <p className="text-sm text-error text-center font-medium">{errorMessage}</p>
+      {hasError && (
+        <p className="text-sm text-error text-center font-medium">{displayError}</p>
       )}
     </div>
   );
