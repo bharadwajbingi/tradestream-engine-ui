@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Card } from "../app/components/ui/card";
 import { Button } from "../app/components/ui/button";
 import { Input } from "../app/components/ui/input";
-import { Label } from "../app/components/ui/label";
 import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { authService } from "../services/authService";
@@ -123,10 +122,7 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleLocalLogin} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-semibold text-muted-foreground">
-                Email
-              </Label>
+            <div>
               <Input
                 id="email"
                 type="email"
@@ -138,12 +134,7 @@ export default function LoginPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center">
-                <Label htmlFor="password" className="text-xs font-semibold text-muted-foreground">
-                  Password
-                </Label>
-              </div>
+            <div>
               <Input
                 id="password"
                 type="password"
