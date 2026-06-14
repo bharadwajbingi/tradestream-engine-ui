@@ -41,7 +41,7 @@ src/
 ├── routes/           # Router config + ProtectedRoute
 ├── services/         # Axios instance + API clients
 ├── hooks/            # React Query hooks (useDashboard, useFileRecords, ...)
-├── store/            # Zustand stores (auth)
+├── store/            # Zustand stores (auth, upload progress)
 ├── types/            # Shared TypeScript types
 ├── styles/           # Tailwind + theme
 └── utils/            # Small helpers
@@ -50,5 +50,9 @@ src/
 ## Notes
 
 - Authentication uses JWT in `localStorage` plus Google OAuth2 (handled by the backend; the UI receives the token via the `OAuth2RedirectHandler` page).
+- Auth state is rehydrated on page refresh (`initAuth` in Zustand) — no redirect to login on reload.
+- Only 401 responses trigger logout. Server errors (500/502/503) show a toast instead of clearing auth.
+- Upload progress persists across page navigation (Zustand `uploadStore`).
 - Exports require TOTP verification — the OTP dialog in `DownloadPage.tsx` calls `/auth/totp/verify` to mint a short-lived export token sent as `X-Export-Token`.
 - The dashboard polls every 2 seconds while a file is in `PENDING` / `STARTED` / `PROCESSING` so progress updates feel live without WebSockets.
+- Default theme is light; user preference saved in localStorage.
